@@ -29,7 +29,7 @@ public class ControlPanel {
     }
 
     /** Returns true if the selected model changed this frame. */
-    public boolean render(Params p, List<String> modelNames) {
+    public boolean render(Params p, List<String> modelNames, String trackerName, boolean faceDetected) {
         // sync widget state from params
         scale.set(p.modelScale); rotY.set(p.modelRotY); posZ.set(p.modelZ); posY.set(p.modelY);
         spot.set(p.lightIntensity); ambient.set(p.ambientIntensity);
@@ -59,6 +59,8 @@ public class ControlPanel {
             if (ImGui.sliderFloat("Spot Intensity", spot.getData(), 0f, 10000f)) p.lightIntensity = spot.get();
             if (ImGui.sliderFloat("Ambient", ambient.getData(), 0f, 10f)) p.ambientIntensity = ambient.get();
         }
+        ImGui.separator();
+        ImGui.text("Tracker: " + trackerName + "   Face: " + (faceDetected ? "yes" : "no"));
         ImGui.end();
 
         ImGui.render();

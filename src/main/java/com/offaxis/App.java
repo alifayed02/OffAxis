@@ -4,7 +4,9 @@ import com.offaxis.asset.GltfLoader;
 import com.offaxis.asset.Resources;
 import com.offaxis.core.Smoothing;
 import com.offaxis.core.Window;
+import com.offaxis.input.HeadTracker;
 import com.offaxis.input.MouseHeadTracker;
+import com.offaxis.input.WebcamHeadTracker;
 import com.offaxis.render.Camera;
 import com.offaxis.render.Renderer;
 import com.offaxis.render.ShaderProgram;
@@ -51,8 +53,23 @@ public class App {
         Lighting lights = new Lighting();
         Params params = new Params();
 
-        MouseHeadTracker tracker = new MouseHeadTracker();
-        window.onScroll(tracker::addScroll);
+        MouseHeadTracker mouse = new MouseHeadTracker();
+        window.onScroll(mouse::addScroll);
+        WebcamHeadTracker webcam = new WebcamHeadTracker();
+        // Default to webcam; auto-fall back to mouse if it can't initialize.
+        boolean webcamOk = webcam.start();
+        final HeadTracker[] active = { webcamOk ? webcam : mouse };
+        if (!webcamOk) System.out.println("Webcam tracker unavailable — using mouse.");
+        // T toggles between mouse and webcam (starting/stopping the webcam as needed).
+        window.onToggleTracker(() -> {
+            if (active[0] == mouse) {
+                if (webcam.start()) active[0] = webcam;
+                else System.out.println("Webcam unavailable — staying on mouse.");
+            } else {
+                webcam.close();
+                active[0] = mouse;
+            }
+        });
 
         ControlPanel panel = new ControlPanel(window.handle());
         Model model = GltfLoader.load(Path.of(MODELS.get(params.currentModel)));
@@ -60,13 +77,14 @@ public class App {
         Vector3f head = new Vector3f(0, 0, Params.DEFAULT_HEAD_Z);
 
         while (!window.shouldClose()) {
-            double[] cx = new double[1], cy = new double[1];
-            glfwGetCursorPos(window.handle(), cx, cy);
-            int[] ww = new int[1], wh = new int[1];
-            glfwGetWindowSize(window.handle(), ww, wh);
-            tracker.update(cx[0] / ww[0], cy[0] / wh[0]);
-
-            Smoothing.lerp(head, tracker.getTargetHead(), 0.1f);
+            if (active[0] == mouse) {
+                double[] cx = new double[1], cy = new double[1];
+                glfwGetCursorPos(window.handle(), cx, cy);
+                int[] ww = new int[1], wh = new int[1];
+                glfwGetWindowSize(window.handle(), ww, wh);
+                mouse.update(cx[0] / ww[0], cy[0] / wh[0]);
+            }
+            Smoothing.lerp(head, active[0].getTargetHead(), 0.1f);
             camera.updateOffAxis(head, (float) window.framebufferWidth() / window.framebufferHeight());
 
             lights.spotIntensity = params.lightIntensity;
@@ -87,7 +105,8 @@ public class App {
             }
             renderer.endSceneToScreen(window.framebufferWidth(), window.framebufferHeight());
 
-            if (panel.render(params, MODEL_NAMES)) {
+            boolean faceDet = active[0] instanceof WebcamHeadTracker w && w.faceDetected();
+            if (panel.render(params, MODEL_NAMES, active[0].name(), faceDet)) {
                 if (model != null) model.destroy();
                 model = GltfLoader.load(Path.of(MODELS.get(params.currentModel)));
             }
@@ -103,6 +122,7 @@ public class App {
         depthShader.destroy();
         env.destroy();
         renderer.destroy();
+        webcam.close();
         window.destroy();
     }
 }
