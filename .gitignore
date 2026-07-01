@@ -1,0 +1,8 @@
+*.class
+.DS_Store
+.superpowers/
+
+# Elide build artifacts
+.dev/
+/natives/
+/imgui.ini
