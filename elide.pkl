@@ -19,6 +19,8 @@ jvm {
     "-XstartOnFirstThread"                  // macOS: GLFW must run on the main thread
     "-Dorg.lwjgl.librarypath=natives"       // LWJGL loads its dylibs from ./natives (extracted post-install)
     "-Djava.library.path=natives"           // fallback lib path for other JNI natives
+    "-Dorg.bytedeco.javacpp.pathsFirst=true" // JavaCPP: prefer java.library.path (./natives) over jar extraction
+    "--enable-native-access=ALL-UNNAMED"     // JavaCPP uses System.load (restricted native access on Java 25)
   }
 }
 
@@ -41,6 +43,13 @@ dependencies {
       "io.github.spair:imgui-java-binding:1.89.0"
       "io.github.spair:imgui-java-lwjgl3:1.89.0"
       "io.github.spair:imgui-java-natives-macos:1.89.0"
+      // OpenCV (bytedeco) for webcam capture + YuNet face detection
+      "org.bytedeco:opencv:4.9.0-1.5.10"
+      "org.bytedeco:javacpp:1.5.10"
+      "org.bytedeco:openblas:0.3.26-1.5.10"
+      "org.bytedeco:opencv:4.9.0-1.5.10:macosx-arm64"
+      "org.bytedeco:javacpp:1.5.10:macosx-arm64"
+      "org.bytedeco:openblas:0.3.26-1.5.10:macosx-arm64"
     }
     testPackages {
       "org.junit.jupiter:junit-jupiter:5.10.2"
