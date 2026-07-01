@@ -24,17 +24,32 @@ public class WebcamHeadTracker implements HeadTracker {
     }
 
     private void loop() {
-        while (running) {
-            try {
-                FaceTracker.Face f = face.detect();
-                faceDetected = f.found();
-                if (f.found()) {
-                    Vector3f m = HeadMapping.map(f.cx(), f.cy(), HeadMapping.distanceToZ(f.dPx()));
-                    synchronized (lock) { target.set(m); }
+        try {
+            while (running) {
+                try {
+                    FaceTracker.Face f = face.detect();
+                    faceDetected = f.found();
+                    if (f.found()) {
+                        Vector3f m = HeadMapping.map(f.cx(), f.cy(), HeadMapping.distanceToZ(f.dPx()));
+                        synchronized (lock) { target.set(m); }
+                    } else {
+                        Thread.sleep(10); // no frame/face this tick — avoid busy-spinning a core
+                    }
+                } catch (InterruptedException ie) {
+                    Thread.currentThread().interrupt();
+                    break;
+                } catch (Throwable t) {
+                    faceDetected = false;
+                    try { Thread.sleep(10); } catch (InterruptedException ignored) {
+                        Thread.currentThread().interrupt();
+                        break;
+                    }
                 }
-            } catch (Throwable t) {
-                faceDetected = false; // never let the thread die on a transient error
             }
+        } finally {
+            // Release the camera on THIS thread only, after the last detect() returns —
+            // never concurrently with an in-flight native cap.read().
+            face.close();
         }
     }
 
@@ -49,12 +64,17 @@ public class WebcamHeadTracker implements HeadTracker {
 
     @Override
     public void close() {
+        boolean hadThread = thread != null;
         running = false;
-        if (thread != null) {
-            try { thread.join(500); } catch (InterruptedException ignored) { Thread.currentThread().interrupt(); }
+        Thread t = thread;
+        if (t != null) {
+            try { t.join(1000); } catch (InterruptedException ignored) { Thread.currentThread().interrupt(); }
             thread = null;
         }
-        face.close();
+        if (!hadThread) {
+            // No capture thread owns the camera (start() failed or was never called) — close directly.
+            face.close();
+        }
         faceDetected = false;
     }
 }
