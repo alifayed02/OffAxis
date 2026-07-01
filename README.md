@@ -32,7 +32,7 @@ and a Dear ImGui control panel.
 
 ## Architecture
 - `core/` — `Window` (GLFW + GL 3.3 core), `Time`, `Smoothing`
-- `input/` — `HeadTracker` interface + `MouseHeadTracker` (seam for a future webcam tracker)
+- `input/` — `HeadTracker` interface, `HeadMapping` (shared face→head math), `MouseHeadTracker`, and `WebcamHeadTracker` + `FaceTracker` (OpenCV/YuNet, default; falls back to mouse if the camera is unavailable)
 - `render/` — `Camera` (off-axis frustum), `Renderer` (FBO + ACES), `ShaderProgram`, `Mesh`, `Texture`, `Framebuffer`, `ShadowMap` (spotlight depth map, 3×3 PCF)
 - `scene/` — `Environment` (grid + walls), `Lighting`, `Model`, `Material` (PBR material; `model.frag` is Cook-Torrance metallic-roughness)
 - `asset/` — `GltfLoader`, `Resources`
