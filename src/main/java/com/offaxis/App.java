@@ -59,6 +59,7 @@ public class App {
         // Default to webcam; auto-fall back to mouse if it can't initialize.
         boolean webcamOk = webcam.start();
         final HeadTracker[] active = { webcamOk ? webcam : mouse };
+        System.out.println("[HEADTRACK] webcam.start()=" + webcamOk + " -> active tracker = " + active[0].name());
         if (!webcamOk) System.out.println("Webcam tracker unavailable — using mouse.");
         // T toggles between mouse and webcam (starting/stopping the webcam as needed).
         window.onToggleTracker(() -> {
@@ -75,6 +76,7 @@ public class App {
         Model model = GltfLoader.load(Path.of(MODELS.get(params.currentModel)));
 
         Vector3f head = new Vector3f(0, 0, Params.DEFAULT_HEAD_Z);
+        long lastHeadLog = 0;
 
         while (!window.shouldClose()) {
             if (active[0] == mouse) {
@@ -84,8 +86,17 @@ public class App {
                 glfwGetWindowSize(window.handle(), ww, wh);
                 mouse.update(cx[0] / ww[0], cy[0] / wh[0]);
             }
-            Smoothing.lerp(head, active[0].getTargetHead(), 0.1f);
+            Vector3f tgt = active[0].getTargetHead();
+            Smoothing.lerp(head, tgt, 0.1f);
             camera.updateOffAxis(head, (float) window.framebufferWidth() / window.framebufferHeight());
+            long nowMs = System.currentTimeMillis();
+            if (nowMs - lastHeadLog > 1000) {
+                lastHeadLog = nowMs;
+                System.out.printf("[HEADTRACK] loop active=%s faceDet=%s target=(%.1f,%.1f,%.1f) head=(%.1f,%.1f,%.1f)%n",
+                        active[0].name(),
+                        (active[0] instanceof WebcamHeadTracker w ? w.faceDetected() : "n/a"),
+                        tgt.x, tgt.y, tgt.z, head.x, head.y, head.z);
+            }
 
             lights.spotIntensity = params.lightIntensity;
             lights.ambientIntensity = params.ambientIntensity;

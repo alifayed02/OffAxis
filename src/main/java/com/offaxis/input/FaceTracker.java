@@ -19,6 +19,12 @@ public class FaceTracker {
     private final Mat frame = new Mat();
     private final Mat faces = new Mat();
 
+    private long lastLog = 0;
+    private void logThrottled(String msg) {
+        long now = System.currentTimeMillis();
+        if (now - lastLog > 1000) { lastLog = now; System.out.println("[HEADTRACK] " + msg); }
+    }
+
     /** Pure: YuNet eye landmarks (pixels) -> normalized, mirrored Face. */
     public static Face fromLandmarks(float rEyeX, float rEyeY, float lEyeX, float lEyeY, int frameW, int frameH) {
         float midX = (rEyeX + lEyeX) / 2f;
@@ -33,12 +39,15 @@ public class FaceTracker {
     public boolean open() {
         try {
             cap = new VideoCapture(0);
+            System.out.println("[HEADTRACK] VideoCapture(0).isOpened()=" + cap.isOpened());
             if (!cap.isOpened()) { close(); return false; }
             detector = FaceDetectorYN.create(MODEL, "", new Size(320, 320));
-            if (detector == null || detector.isNull()) { close(); return false; }
+            boolean ok = detector != null && !detector.isNull();
+            System.out.println("[HEADTRACK] YuNet FaceDetectorYN loaded=" + ok + " (model=" + MODEL + ")");
+            if (!ok) { close(); return false; }
             return true;
         } catch (Throwable t) {
-            System.err.println("FaceTracker.open failed: " + t.getMessage());
+            System.err.println("[HEADTRACK] FaceTracker.open failed: " + t);
             close();
             return false;
         }
@@ -48,10 +57,11 @@ public class FaceTracker {
     public Face detect() {
         if (cap == null || detector == null) return NOT_FOUND;
         try {
-            if (!cap.read(frame) || frame.empty()) return NOT_FOUND;
+            if (!cap.read(frame) || frame.empty()) { logThrottled("detect: NO FRAME (cap.read failed or empty)"); return NOT_FOUND; }
             int w = frame.cols(), h = frame.rows();
             detector.setInputSize(new Size(w, h));
             detector.detect(frame, faces);
+            logThrottled("detect: frame " + w + "x" + h + ", faces detected=" + faces.rows());
             if (faces.rows() < 1) return NOT_FOUND;
 
             // Pick the largest face by box area (cols 2,3 = w,h). Row layout: x,y,w,h, rEye(4,5), lEye(6,7), ...

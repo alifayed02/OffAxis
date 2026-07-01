@@ -11,6 +11,7 @@ public class WebcamHeadTracker implements HeadTracker {
     private volatile boolean running = false;
     private volatile boolean faceDetected = false;
     private Thread thread;
+    private long lastLog = 0;
 
     @Override
     public boolean start() {
@@ -32,6 +33,12 @@ public class WebcamHeadTracker implements HeadTracker {
                     if (f.found()) {
                         Vector3f m = HeadMapping.map(f.cx(), f.cy(), HeadMapping.distanceToZ(f.dPx()));
                         synchronized (lock) { target.set(m); }
+                        long now = System.currentTimeMillis();
+                        if (now - lastLog > 1000) {
+                            lastLog = now;
+                            System.out.printf("[HEADTRACK] face cx=%.3f cy=%.3f dPx=%.4f -> target=(%.1f, %.1f, %.1f)%n",
+                                    f.cx(), f.cy(), f.dPx(), m.x, m.y, m.z);
+                        }
                     } else {
                         Thread.sleep(10); // no frame/face this tick — avoid busy-spinning a core
                     }
