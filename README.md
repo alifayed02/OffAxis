@@ -14,15 +14,18 @@ and a Dear ImGui control panel.
   `natives-macos-arm64` deps in `elide.pkl` and re-run the natives setup for other platforms)
 
 ## Setup
-    elide install            # resolve dependencies (incl. LWJGL native classifier jars)
-    tools/setup-natives.sh   # extract LWJGL dylibs into ./natives (see elide.pkl jvm.flags)
+    elide install            # resolve dependencies (incl. LWJGL + OpenCV native classifier jars)
+    tools/setup-natives.sh   # extract LWJGL and OpenCV dylibs into ./natives (see elide.pkl jvm.flags)
+
+**Webcam head tracking:** Enabled by default. On first use, macOS will prompt for camera permission—grant it to your terminal app. If the camera is unavailable or permission is denied, the tracker automatically falls back to mouse control. The YuNet face detection model is loaded from `models/face_detection_yunet.onnx`.
 
 ## Run
     elide run
 
 ## Controls
-- **Mouse:** moves the tracked "head" → off-axis parallax
+- **Mouse:** moves the tracked "head" → off-axis parallax (active when tracker falls back to mouse)
 - **Scroll:** head depth (Z), clamped 15–120 cm
+- **T:** toggle head tracking (webcam ⇄ mouse)
 - **F:** toggle fullscreen
 - **Esc:** quit
 - **Controls panel:** model select (Default / Harbinger Cruiser), scale/rotation/position, spot & ambient light
@@ -36,7 +39,6 @@ and a Dear ImGui control panel.
 - `ui/` — `ControlPanel` (Dear ImGui)
 
 ## Deferred / future work
-- Webcam head tracking (`WebcamHeadTracker` behind the existing `HeadTracker` interface)
 - Skeletal/keyframe glTF animation
 - Image-based lighting (prefiltered environment map)
 
