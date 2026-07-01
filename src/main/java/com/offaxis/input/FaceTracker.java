@@ -1,0 +1,79 @@
+package com.offaxis.input;
+
+import org.bytedeco.javacpp.indexer.FloatIndexer;
+import org.bytedeco.opencv.opencv_core.Mat;
+import org.bytedeco.opencv.opencv_core.Size;
+import org.bytedeco.opencv.opencv_objdetect.FaceDetectorYN;
+import org.bytedeco.opencv.opencv_videoio.VideoCapture;
+
+/** OpenCV webcam capture + YuNet face detection. The landmark->Face math (fromLandmarks)
+ *  is pure and unit-tested; the OpenCV I/O (open/detect/close) is runtime-verified. */
+public class FaceTracker {
+    public record Face(float cx, float cy, float dPx, boolean found) {}
+    private static final Face NOT_FOUND = new Face(0.5f, 0.5f, 0f, false);
+
+    private static final String MODEL = "models/face_detection_yunet.onnx";
+
+    private VideoCapture cap;
+    private FaceDetectorYN detector;
+    private final Mat frame = new Mat();
+    private final Mat faces = new Mat();
+
+    /** Pure: YuNet eye landmarks (pixels) -> normalized, mirrored Face. */
+    public static Face fromLandmarks(float rEyeX, float rEyeY, float lEyeX, float lEyeY, int frameW, int frameH) {
+        float midX = (rEyeX + lEyeX) / 2f;
+        float midY = (rEyeY + lEyeY) / 2f;
+        float cx = 1f - midX / frameW;   // mirror horizontally (front-facing camera)
+        float cy = midY / frameH;
+        float dx = rEyeX - lEyeX, dy = rEyeY - lEyeY;
+        float dPx = (float) Math.sqrt(dx * dx + dy * dy) / frameW;
+        return new Face(cx, cy, dPx, true);
+    }
+
+    public boolean open() {
+        try {
+            cap = new VideoCapture(0);
+            if (!cap.isOpened()) { close(); return false; }
+            detector = FaceDetectorYN.create(MODEL, "", new Size(320, 320));
+            if (detector == null || detector.isNull()) { close(); return false; }
+            return true;
+        } catch (Throwable t) {
+            System.err.println("FaceTracker.open failed: " + t.getMessage());
+            close();
+            return false;
+        }
+    }
+
+    /** Grab a frame, detect the largest face, return its normalized Face (or NOT_FOUND). */
+    public Face detect() {
+        if (cap == null || detector == null) return NOT_FOUND;
+        try {
+            if (!cap.read(frame) || frame.empty()) return NOT_FOUND;
+            int w = frame.cols(), h = frame.rows();
+            detector.setInputSize(new Size(w, h));
+            detector.detect(frame, faces);
+            if (faces.rows() < 1) return NOT_FOUND;
+
+            // Pick the largest face by box area (cols 2,3 = w,h). Row layout: x,y,w,h, rEye(4,5), lEye(6,7), ...
+            FloatIndexer idx = faces.createIndexer();
+            try {
+                int best = 0; float bestArea = -1f;
+                for (int r = 0; r < faces.rows(); r++) {
+                    float area = idx.get(r, 2) * idx.get(r, 3);
+                    if (area > bestArea) { bestArea = area; best = r; }
+                }
+                return fromLandmarks(idx.get(best, 4), idx.get(best, 5), idx.get(best, 6), idx.get(best, 7), w, h);
+            } finally {
+                idx.release();
+            }
+        } catch (Throwable t) {
+            System.err.println("FaceTracker.detect failed: " + t.getMessage());
+            return NOT_FOUND;
+        }
+    }
+
+    public void close() {
+        try { if (cap != null) cap.release(); } catch (Throwable ignored) {}
+        cap = null; detector = null;
+    }
+}
