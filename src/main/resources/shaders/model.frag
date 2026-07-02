@@ -13,6 +13,7 @@ uniform sampler2D uShadowMap;
 
 uniform vec4 uBaseColorFactor;
 uniform float uMetallicFactor;
+uniform float uMetalnessScale; // global metalness override (1 = as-authored; lower = more dielectric)
 uniform float uRoughnessFactor;
 uniform float uNormalScale;
 uniform float uOcclusionStrength;
@@ -112,7 +113,7 @@ void main() {
     vec4 bc = texture(uBaseColorTex, vUv) * uBaseColorFactor;
     vec3 albedo = srgbToLinear(bc.rgb);
     vec2 mr = texture(uMetallicRoughnessTex, vUv).bg; // B=metallic, G=roughness
-    float metallic = clamp(mr.x * uMetallicFactor, 0.0, 1.0);
+    float metallic = clamp(mr.x * uMetallicFactor * uMetalnessScale, 0.0, 1.0);
     float rough = clamp(mr.y * uRoughnessFactor, 0.04, 1.0);
     float ao = 1.0 + uOcclusionStrength * (texture(uOcclusionTex, vUv).r - 1.0);
 

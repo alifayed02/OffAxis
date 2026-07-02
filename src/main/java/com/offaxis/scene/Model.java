@@ -29,19 +29,20 @@ public class Model {
 
     public Matrix4f transform() { return transform; }
 
-    private void renderCommon(ShaderProgram shader, Camera cam, Lighting lights) {
+    private void renderCommon(ShaderProgram shader, Camera cam, Lighting lights, float metalnessScale) {
         shader.setMat4("uViewProjection", cam.viewProjection());
         shader.setMat4("uModel", transform);
         Matrix3f nm = new Matrix3f();
         transform.normal(nm);
         setMat3(shader, "uNormalMatrix", nm);
         shader.setVec3("uCameraPos", cam.position().x(), cam.position().y(), cam.position().z());
+        shader.setFloat("uMetalnessScale", metalnessScale);
         lights.apply(shader);
     }
 
     public void render(ShaderProgram shader, Camera cam, Lighting lights) {
         shader.use();
-        renderCommon(shader, cam, lights);
+        renderCommon(shader, cam, lights, 1.0f);
         shader.setInt("uShadowEnabled", 0);
         for (Primitive p : primitives) {
             p.material().apply(shader);
@@ -49,12 +50,12 @@ public class Model {
         }
     }
 
-    public void render(ShaderProgram shader, Camera cam, Lighting lights, com.offaxis.render.ShadowMap shadowMap) {
+    public void render(ShaderProgram shader, Camera cam, Lighting lights, com.offaxis.render.ShadowMap shadowMap, float metalnessScale) {
         shader.use();
         shader.setMat4("uLightViewProj", lights.lightViewProj());
         shadowMap.bindDepthTexture(4);
         shader.setInt("uShadowMap", 4);
-        renderCommon(shader, cam, lights);
+        renderCommon(shader, cam, lights, metalnessScale);
         shader.setInt("uShadowEnabled", 1);
         for (Primitive p : primitives) {
             p.material().apply(shader);

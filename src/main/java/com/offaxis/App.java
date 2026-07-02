@@ -31,6 +31,20 @@ public class App {
             "Harbinger Cruiser", "models/d.s.s._harbinger_battle_cruiser/scene.gltf");
     private static final List<String> MODEL_NAMES = List.of("Basic Plane", "Default", "Harbinger Cruiser");
 
+    /** Per-model appearance defaults (orientation/scale/metalness), applied on startup and model switch. */
+    private static void applyModelDefaults(Params p, String name) {
+        switch (name) {
+            case "Basic Plane" -> {
+                p.modelScale = 0.57f; p.modelRotX = (float) (Math.PI / 2.0);
+                p.modelRotY = 0f; p.modelRotZ = 0f; p.modelMetalness = 0.15f; // wood toy, not metal
+            }
+            default -> { // Default / Harbinger Cruiser
+                p.modelScale = 1.3f; p.modelRotX = 0f;
+                p.modelRotY = 1.0f; p.modelRotZ = 0f; p.modelMetalness = 1.0f;
+            }
+        }
+    }
+
     public void run() {
         Window window = new Window(1280, 800, "Off-Axis 3D Display");
         window.init();
@@ -76,6 +90,7 @@ public class App {
         window.onRecenter(() -> { if (active[0] == webcam) webcam.recenter(); });
 
         ControlPanel panel = new ControlPanel(window.handle());
+        applyModelDefaults(params, params.currentModel);
         Model model = GltfLoader.load(Path.of(MODELS.get(params.currentModel)));
 
         Vector3f head = new Vector3f(0, 0, Params.DEFAULT_HEAD_Z);
@@ -115,12 +130,13 @@ public class App {
             env.renderWalls(camera);
             env.render(camera);
             if (model != null) {
-                model.render(modelShader, camera, lights, shadowMap);
+                model.render(modelShader, camera, lights, shadowMap, params.modelMetalness);
             }
             renderer.endSceneToScreen(window.framebufferWidth(), window.framebufferHeight());
 
             boolean faceDet = active[0] instanceof WebcamHeadTracker w && w.faceDetected();
             if (panel.render(params, MODEL_NAMES, active[0].name(), faceDet)) {
+                applyModelDefaults(params, params.currentModel);
                 if (model != null) model.destroy();
                 model = GltfLoader.load(Path.of(MODELS.get(params.currentModel)));
             }

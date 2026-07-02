@@ -20,6 +20,7 @@ public class ControlPanel {
     private final ImFloat rotZ = new ImFloat();
     private final ImFloat posZ = new ImFloat();
     private final ImFloat posY = new ImFloat();
+    private final ImFloat metalness = new ImFloat();
     private final ImFloat spot = new ImFloat();
     private final ImFloat ambient = new ImFloat();
     private final ImInt modelIdx = new ImInt();
@@ -34,7 +35,7 @@ public class ControlPanel {
     public boolean render(Params p, List<String> modelNames, String trackerName, boolean faceDetected) {
         // sync widget state from params
         scale.set(p.modelScale); rotX.set(p.modelRotX); rotY.set(p.modelRotY); rotZ.set(p.modelRotZ);
-        posZ.set(p.modelZ); posY.set(p.modelY);
+        posZ.set(p.modelZ); posY.set(p.modelY); metalness.set(p.modelMetalness);
         spot.set(p.lightIntensity); ambient.set(p.ambientIntensity);
         int currentIdx = Math.max(0, modelNames.indexOf(p.currentModel));
         modelIdx.set(currentIdx);
@@ -59,6 +60,7 @@ public class ControlPanel {
             if (ImGui.sliderFloat("Rotation Z", rotZ.getData(), (float) -Math.PI, (float) Math.PI)) p.modelRotZ = rotZ.get();
             if (ImGui.sliderFloat("Position Z", posZ.getData(), -50f, 5f)) p.modelZ = posZ.get();
             if (ImGui.sliderFloat("Position Y", posY.getData(), -20f, 20f)) p.modelY = posY.get();
+            if (ImGui.sliderFloat("Metalness", metalness.getData(), 0f, 1f)) p.modelMetalness = metalness.get();
         }
         if (ImGui.collapsingHeader("Lighting")) {
             if (ImGui.sliderFloat("Spot Intensity", spot.getData(), 0f, 10000f)) p.lightIntensity = spot.get();
