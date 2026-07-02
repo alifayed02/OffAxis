@@ -7,7 +7,7 @@ class ParamsTest {
     @Test
     void defaultsMatchSource() {
         Params p = new Params();
-        assertEquals("Harbinger Cruiser", p.currentModel);
+        assertEquals("Basic Plane", p.currentModel);
         assertEquals(1.3f, p.modelScale, 1e-6);
         assertEquals(1.0f, p.modelRotY, 1e-6);
         assertEquals(5.0f, p.modelZ, 1e-6);

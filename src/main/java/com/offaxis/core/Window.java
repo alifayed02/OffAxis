@@ -23,6 +23,7 @@ public class Window {
     private DoubleConsumer scrollCb = y -> {};
     private BiConsumer<Integer, Integer> resizeCb = (w, h) -> {};
     private Runnable toggleCb = () -> {};
+    private Runnable recenterCb = () -> {};
 
     public Window(int width, int height, String title) {
         this.initialWidth = width;
@@ -58,6 +59,7 @@ public class Window {
             if (key == GLFW_KEY_ESCAPE && action == GLFW_PRESS) glfwSetWindowShouldClose(win, true);
             if (key == GLFW_KEY_F && action == GLFW_PRESS) toggleFullscreen();
             if (key == GLFW_KEY_T && action == GLFW_PRESS) toggleCb.run();
+            if (key == GLFW_KEY_C && action == GLFW_PRESS) recenterCb.run();
         });
 
         int[] w = new int[1], h = new int[1];
@@ -87,6 +89,7 @@ public class Window {
     public void onScroll(DoubleConsumer cb) { this.scrollCb = cb; }
     public void onFramebufferResize(BiConsumer<Integer, Integer> cb) { this.resizeCb = cb; }
     public void onToggleTracker(Runnable cb) { this.toggleCb = cb; }
+    public void onRecenter(Runnable cb) { this.recenterCb = cb; }
 
     public boolean shouldClose() { return glfwWindowShouldClose(handle); }
     public void pollEvents() { glfwPollEvents(); }

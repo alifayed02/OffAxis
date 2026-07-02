@@ -13,6 +13,18 @@ public class WebcamHeadTracker implements HeadTracker {
     private Thread thread;
     private long lastLog = 0;
 
+    // Adaptive One Euro smoothing per axis: steady when still (no jitter), responsive when moving.
+    // (minCutoff, beta, dCutoff) — lower minCutoff = smoother at rest; higher beta = less lag when moving.
+    // Z (from inter-eye distance) is noisier, so it gets a lower minCutoff (more rest-smoothing).
+    private final OneEuroFilter fx = new OneEuroFilter(1.0f, 0.02f, 1.0f);
+    private final OneEuroFilter fy = new OneEuroFilter(1.0f, 0.02f, 1.0f);
+    private final OneEuroFilter fz = new OneEuroFilter(0.6f, 0.02f, 1.0f);
+
+    // Neutral-center calibration: the raw mapped X/Y captured at the last recenter() is subtracted
+    // so the user's neutral head position maps to (0,0) and movement is symmetric. (Z stays absolute.)
+    private volatile float rawX = 0f, rawY = 0f;      // latest raw mapped X/Y (pre-offset)
+    private volatile float neutralX = 0f, neutralY = 0f;
+
     @Override
     public boolean start() {
         if (running) return true;
@@ -32,7 +44,12 @@ public class WebcamHeadTracker implements HeadTracker {
                     faceDetected = f.found();
                     if (f.found()) {
                         Vector3f m = HeadMapping.map(f.cx(), f.cy(), HeadMapping.distanceToZ(f.dPx()));
-                        synchronized (lock) { target.set(m); }
+                        rawX = m.x; rawY = m.y;
+                        long t = System.nanoTime();
+                        float sx = fx.filter(m.x - neutralX, t);
+                        float sy = fy.filter(m.y - neutralY, t);
+                        float sz = fz.filter(m.z, t);
+                        synchronized (lock) { target.set(sx, sy, sz); }
                         long now = System.currentTimeMillis();
                         if (now - lastLog > 1000) {
                             lastLog = now;
@@ -66,6 +83,9 @@ public class WebcamHeadTracker implements HeadTracker {
     }
 
     public boolean faceDetected() { return faceDetected; }
+
+    /** Capture the current head position as the neutral center (zeroes the X/Y offset). */
+    public void recenter() { neutralX = rawX; neutralY = rawY; }
 
     @Override public String name() { return "Webcam"; }
 

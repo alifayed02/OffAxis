@@ -9,9 +9,11 @@ public class Params {
     public static final float NEAR = 0.5f;
     public static final float FAR = 1000.0f;
 
-    public String currentModel = "Harbinger Cruiser";
+    public String currentModel = "Basic Plane";
     public float modelScale = 1.3f;
+    public float modelRotX = 0f;
     public float modelRotY = 1.0f;
+    public float modelRotZ = 0f;
     public float modelZ = 5.0f;
     public float modelY = 9.0f;
     public float lightIntensity = 5000f;

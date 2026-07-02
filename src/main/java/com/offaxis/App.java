@@ -26,9 +26,10 @@ import static org.lwjgl.glfw.GLFW.*;
 /** Application lifecycle: owns subsystems, runs the frame loop. */
 public class App {
     private static final Map<String, String> MODELS = Map.of(
+            "Basic Plane", "models/basic_plane/scene.gltf",
             "Default", "models/default/scene.gltf",
             "Harbinger Cruiser", "models/d.s.s._harbinger_battle_cruiser/scene.gltf");
-    private static final List<String> MODEL_NAMES = List.of("Default", "Harbinger Cruiser");
+    private static final List<String> MODEL_NAMES = List.of("Basic Plane", "Default", "Harbinger Cruiser");
 
     public void run() {
         Window window = new Window(1280, 800, "Off-Axis 3D Display");
@@ -71,6 +72,8 @@ public class App {
                 active[0] = mouse;
             }
         });
+        // C recenters the webcam neutral (symmetric movement around wherever you sit).
+        window.onRecenter(() -> { if (active[0] == webcam) webcam.recenter(); });
 
         ControlPanel panel = new ControlPanel(window.handle());
         Model model = GltfLoader.load(Path.of(MODELS.get(params.currentModel)));
@@ -102,8 +105,8 @@ public class App {
             lights.ambientIntensity = params.ambientIntensity;
 
             if (model != null) {
-                model.applyTransform(params.modelScale, params.modelRotY, params.modelZ,
-                        params.modelY + env.pedestalTopY());
+                model.applyTransform(params.modelScale, params.modelRotX, params.modelRotY, params.modelRotZ,
+                        params.modelZ, params.modelY + env.pedestalTopY());
                 shadowMap.bindForWrite();
                 model.renderDepth(depthShader, lights.lightViewProj());
             }

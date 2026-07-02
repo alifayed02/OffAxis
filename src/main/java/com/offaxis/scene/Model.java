@@ -18,8 +18,13 @@ public class Model {
 
     public void addPrimitive(Mesh mesh, Material material) { primitives.add(new Primitive(mesh, material)); }
 
-    public void applyTransform(float scale, float rotY, float posZ, float posYWorld) {
-        transform.identity().translate(0f, posYWorld, posZ).rotateY(rotY).scale(scale);
+    public void applyTransform(float scale, float rotX, float rotY, float rotZ, float posZ, float posYWorld) {
+        transform.identity()
+                 .translate(0f, posYWorld, posZ)
+                 .rotateY(rotY)
+                 .rotateX(rotX)
+                 .rotateZ(rotZ)
+                 .scale(scale);
     }
 
     public Matrix4f transform() { return transform; }

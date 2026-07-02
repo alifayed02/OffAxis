@@ -17,9 +17,12 @@ public class FaceTracker {
     private VideoCapture cap;
     private FaceDetectorYN detector;
     private final Mat frame = new Mat();
+    private final Mat small = new Mat();
     private final Mat faces = new Mat();
 
     private long lastLog = 0;
+    private int detCount = 0;
+    private long detWindowStart = System.currentTimeMillis();
     private void logThrottled(String msg) {
         long now = System.currentTimeMillis();
         if (now - lastLog > 1000) { lastLog = now; System.out.println("[HEADTRACK] " + msg); }
@@ -42,6 +45,9 @@ public class FaceTracker {
             System.out.println("[HEADTRACK] VideoCapture(0).isOpened()=" + cap.isOpened());
             if (!cap.isOpened()) { close(); return false; }
             detector = FaceDetectorYN.create(MODEL, "", new Size(320, 320));
+            // Default score_threshold (0.9) is too strict for a live webcam feed — it filters out
+            // most frames' detections. Lower it so faces are detected consistently.
+            if (detector != null && !detector.isNull()) detector.setScoreThreshold(0.6f);
             boolean ok = detector != null && !detector.isNull();
             System.out.println("[HEADTRACK] YuNet FaceDetectorYN loaded=" + ok + " (model=" + MODEL + ")");
             if (!ok) { close(); return false; }
@@ -58,10 +64,21 @@ public class FaceTracker {
         if (cap == null || detector == null) return NOT_FOUND;
         try {
             if (!cap.read(frame) || frame.empty()) { logThrottled("detect: NO FRAME (cap.read failed or empty)"); return NOT_FOUND; }
-            int w = frame.cols(), h = frame.rows();
-            detector.setInputSize(new Size(w, h));
-            detector.detect(frame, faces);
-            logThrottled("detect: frame " + w + "x" + h + ", faces detected=" + faces.rows());
+            // Downscale to ~640 wide before detection: YuNet is tuned for small inputs, and running it on
+            // full 1080p is slow (low detection FPS -> choppy tracking). Landmarks come back in the resized
+            // space; fromLandmarks normalizes by detW/detH so the mapping is unchanged.
+            int detW = 640;
+            int detH = Math.max(1, Math.round(frame.rows() * (640f / frame.cols())));
+            org.bytedeco.opencv.global.opencv_imgproc.resize(frame, small, new Size(detW, detH));
+            detector.setInputSize(new Size(detW, detH));
+            detector.detect(small, faces);
+
+            detCount++;
+            long now = System.currentTimeMillis();
+            if (now - detWindowStart >= 1000) {
+                System.out.println("[HEADTRACK] detect FPS=" + detCount + " (input " + detW + "x" + detH + "), faces=" + faces.rows());
+                detCount = 0; detWindowStart = now;
+            }
             if (faces.rows() < 1) return NOT_FOUND;
 
             // Pick the largest face by box area (cols 2,3 = w,h). Row layout: x,y,w,h, rEye(4,5), lEye(6,7), ...
@@ -72,7 +89,7 @@ public class FaceTracker {
                     float area = idx.get(r, 2) * idx.get(r, 3);
                     if (area > bestArea) { bestArea = area; best = r; }
                 }
-                return fromLandmarks(idx.get(best, 4), idx.get(best, 5), idx.get(best, 6), idx.get(best, 7), w, h);
+                return fromLandmarks(idx.get(best, 4), idx.get(best, 5), idx.get(best, 6), idx.get(best, 7), detW, detH);
             } finally {
                 idx.release();
             }

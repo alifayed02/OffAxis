@@ -15,7 +15,9 @@ public class ControlPanel {
     private final ImGuiImplGl3 gl3 = new ImGuiImplGl3();
 
     private final ImFloat scale = new ImFloat();
+    private final ImFloat rotX = new ImFloat();
     private final ImFloat rotY = new ImFloat();
+    private final ImFloat rotZ = new ImFloat();
     private final ImFloat posZ = new ImFloat();
     private final ImFloat posY = new ImFloat();
     private final ImFloat spot = new ImFloat();
@@ -31,7 +33,8 @@ public class ControlPanel {
     /** Returns true if the selected model changed this frame. */
     public boolean render(Params p, List<String> modelNames, String trackerName, boolean faceDetected) {
         // sync widget state from params
-        scale.set(p.modelScale); rotY.set(p.modelRotY); posZ.set(p.modelZ); posY.set(p.modelY);
+        scale.set(p.modelScale); rotX.set(p.modelRotX); rotY.set(p.modelRotY); rotZ.set(p.modelRotZ);
+        posZ.set(p.modelZ); posY.set(p.modelY);
         spot.set(p.lightIntensity); ambient.set(p.ambientIntensity);
         int currentIdx = Math.max(0, modelNames.indexOf(p.currentModel));
         modelIdx.set(currentIdx);
@@ -51,7 +54,9 @@ public class ControlPanel {
                 modelChanged = true;
             }
             if (ImGui.sliderFloat("Scale", scale.getData(), 0.1f, 5.0f)) p.modelScale = scale.get();
+            if (ImGui.sliderFloat("Rotation X", rotX.getData(), (float) -Math.PI, (float) Math.PI)) p.modelRotX = rotX.get();
             if (ImGui.sliderFloat("Rotation Y", rotY.getData(), (float) -Math.PI, (float) Math.PI)) p.modelRotY = rotY.get();
+            if (ImGui.sliderFloat("Rotation Z", rotZ.getData(), (float) -Math.PI, (float) Math.PI)) p.modelRotZ = rotZ.get();
             if (ImGui.sliderFloat("Position Z", posZ.getData(), -50f, 5f)) p.modelZ = posZ.get();
             if (ImGui.sliderFloat("Position Y", posY.getData(), -20f, 20f)) p.modelY = posY.get();
         }

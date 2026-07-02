@@ -11,7 +11,9 @@ public class Lighting {
     public final Vector3f rimPos = new Vector3f(0, -10, -10);
     public final Vector3f rimColor = new Vector3f(0, 1, 1);
     // Soft cool environment tint for the ambient specular term.
-    public final Vector3f ambientColor = new Vector3f(0.35f, 0.42f, 0.5f);
+    // Brighter neutral "environment" tint so metallic surfaces reflect light instead of going black
+    // (we have no IBL; metals get their color from this ambient specular + the analytic lights).
+    public final Vector3f ambientColor = new Vector3f(0.62f, 0.66f, 0.72f);
     public float rimIntensity = 120f;
 
     public void apply(ShaderProgram s) {

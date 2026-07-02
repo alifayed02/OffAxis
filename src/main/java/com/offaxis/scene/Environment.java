@@ -125,7 +125,7 @@ public class Environment {
 
         gridShader.use();
         gridShader.setMat4("uViewProjection", cam.viewProjection());
-        gridShader.setVec3("uColor", 0f, 1f, 1f); // 0x00ffff
+        gridShader.setVec3("uColor", 0.247f, 0.600f, 0.255f); // #3F9941
         gridMesh.draw();
 
         glDepthMask(true);
