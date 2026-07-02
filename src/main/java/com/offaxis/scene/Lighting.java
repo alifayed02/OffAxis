@@ -10,10 +10,10 @@ public class Lighting {
     public float ambientIntensity;   // from Params.ambientIntensity
     public final Vector3f rimPos = new Vector3f(0, -10, -10);
     public final Vector3f rimColor = new Vector3f(0, 1, 1);
-    // Soft cool environment tint for the ambient specular term.
-    // Brighter neutral "environment" tint so metallic surfaces reflect light instead of going black
-    // (we have no IBL; metals get their color from this ambient specular + the analytic lights).
-    public final Vector3f ambientColor = new Vector3f(0.62f, 0.66f, 0.72f);
+    // Procedural environment (image-based lighting): sky (up) / horizon / ground (down).
+    public final Vector3f skyColor = new Vector3f(0.50f, 0.55f, 0.65f);
+    public final Vector3f horizonColor = new Vector3f(0.35f, 0.38f, 0.42f);
+    public final Vector3f groundColor = new Vector3f(0.12f, 0.12f, 0.14f);
     public float rimIntensity = 120f;
 
     public void apply(ShaderProgram s) {
@@ -23,8 +23,10 @@ public class Lighting {
         s.setVec3("uRimPos", rimPos.x, rimPos.y, rimPos.z);
         s.setVec3("uRimColor", rimColor.x, rimColor.y, rimColor.z);
         s.setFloat("uRimIntensity", rimIntensity);
-        s.setVec3("uAmbientColor", ambientColor.x, ambientColor.y, ambientColor.z);
-        s.setFloat("uAmbientIntensity", ambientIntensity / 5f); // default 5 -> 1.0
+        s.setVec3("uSkyColor", skyColor.x, skyColor.y, skyColor.z);
+        s.setVec3("uHorizonColor", horizonColor.x, horizonColor.y, horizonColor.z);
+        s.setVec3("uGroundColor", groundColor.x, groundColor.y, groundColor.z);
+        s.setFloat("uEnvIntensity", ambientIntensity / 5f); // "Ambient" slider -> env intensity (default 5 -> 1.0)
     }
 
     public org.joml.Matrix4f lightViewProj() {

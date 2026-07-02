@@ -24,8 +24,10 @@ uniform float uSpotIntensity;
 uniform vec3 uRimPos;
 uniform vec3 uRimColor;
 uniform float uRimIntensity;
-uniform vec3 uAmbientColor;
-uniform float uAmbientIntensity;
+uniform vec3 uSkyColor;
+uniform vec3 uHorizonColor;
+uniform vec3 uGroundColor;
+uniform float uEnvIntensity;
 uniform int uShadowEnabled;
 
 out vec4 FragColor;
@@ -91,6 +93,21 @@ float shadowFactor(vec3 N, vec3 L) {
     return sh / 9.0;
 }
 
+// Procedural environment: vertical gradient (sky up, horizon, ground down).
+vec3 envColor(vec3 dir) {
+    float t = clamp(dir.y, -1.0, 1.0);
+    vec3 c = (t > 0.0) ? mix(uHorizonColor, uSkyColor, t)
+                       : mix(uHorizonColor, uGroundColor, -t);
+    return c * uEnvIntensity;
+}
+// Softened hemisphere irradiance (wide average biased by the normal's up-ness).
+vec3 envIrradiance(vec3 N) {
+    float t = 0.5 + 0.5 * clamp(N.y, -1.0, 1.0);
+    vec3 upper = mix(uHorizonColor, uSkyColor, 0.5);
+    vec3 lower = mix(uHorizonColor, uGroundColor, 0.5);
+    return mix(lower, upper, t) * uEnvIntensity;
+}
+
 void main() {
     vec4 bc = texture(uBaseColorTex, vUv) * uBaseColorFactor;
     vec3 albedo = srgbToLinear(bc.rgb);
@@ -118,11 +135,16 @@ void main() {
         vec3 radiance = uRimColor * (uRimIntensity / max(dot(d, d), 1.0));
         Lo += brdf(N, V, L, radiance, albedo, metallic, rough, F0);
     }
-    // Ambient: diffuse + Fresnel-weighted ambient specular (soft env reflection so metals aren't black)
+    // Image-based ambient from the procedural environment.
     vec3 F = fresnelSchlickRough(max(dot(N, V), 0.0), F0, rough);
     vec3 kd = (vec3(1.0) - F) * (1.0 - metallic);
-    vec3 ambient = (kd * albedo + F) * uAmbientColor * uAmbientIntensity;
+    vec3 irradiance = envIrradiance(N);
+    vec3 diffuseIBL = kd * albedo * irradiance;
+    vec3 R = reflect(-V, N);
+    vec3 prefiltered = mix(envColor(R), irradiance, rough); // rougher -> blurrier reflection
+    vec3 specularIBL = prefiltered * F;
+    vec3 ambient = (diffuseIBL + specularIBL) * ao;
 
-    vec3 color = (Lo + ambient) * ao;
+    vec3 color = Lo + ambient;
     FragColor = vec4(color, 1.0); // linear HDR; ACES pass tone-maps + gammas
 }
