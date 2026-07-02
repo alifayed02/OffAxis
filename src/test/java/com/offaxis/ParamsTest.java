@@ -5,16 +5,15 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class ParamsTest {
     @Test
-    void defaultsMatchSource() {
+    void swarmDefaults() {
         Params p = new Params();
-        assertEquals("Basic Plane", p.currentModel);
-        assertEquals(0.57f, p.modelScale, 1e-6);
-        assertEquals((float) (Math.PI / 2.0), p.modelRotX, 1e-5);
-        assertEquals(0f, p.modelRotY, 1e-6);
-        assertEquals(0f, p.modelRotZ, 1e-6);
-        assertEquals(5.0f, p.modelZ, 1e-6);
-        assertEquals(9.0f, p.modelY, 1e-6);
-        assertEquals(0.15f, p.modelMetalness, 1e-6);
+        assertEquals(7, p.planeCount);
+        assertEquals(0.15f, p.planeScale, 1e-6);
+        assertEquals(18f, p.speedMin, 1e-6);
+        assertEquals(36f, p.speedMax, 1e-6);
+        assertEquals(0f, p.flightYaw, 1e-6);
+        assertEquals(0f, p.flightPitch, 1e-6);
+        assertEquals(0.15f, p.planeMetalness, 1e-6);
         assertEquals(5000f, p.lightIntensity, 1e-6);
         assertEquals(5.0f, p.ambientIntensity, 1e-6);
     }

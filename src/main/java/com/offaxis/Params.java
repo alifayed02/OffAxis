@@ -9,15 +9,14 @@ public class Params {
     public static final float NEAR = 0.5f;
     public static final float FAR = 1000.0f;
 
-    // Defaults match the initial model (Basic Plane); App.applyModelDefaults resets these per model.
-    public String currentModel = "Basic Plane";
-    public float modelScale = 0.57f;
-    public float modelRotX = (float) (Math.PI / 2.0); // 90° — the plane's upright orientation
-    public float modelRotY = 0f;
-    public float modelRotZ = 0f;
-    public float modelZ = 5.0f;
-    public float modelY = 9.0f;
-    public float modelMetalness = 0.15f; // scales material metalness (0 = matte dielectric, 1 = as authored)
+    // Swarm tunables (App.PlaneSwarm reads these each frame; ControlPanel edits them).
+    public int planeCount = 7;
+    public float planeScale = 0.15f;   // multiplies the model's fit-to-~22-units normalize
+    public float speedMin = 18f;       // cm/s toward the viewer (+Z)
+    public float speedMax = 36f;
+    public float flightYaw = 0f;       // radians, live orientation tuning
+    public float flightPitch = 0f;     // radians, live orientation tuning
+    public float planeMetalness = 0.15f;
     public float lightIntensity = 5000f;
     public float ambientIntensity = 5.0f;
 }
