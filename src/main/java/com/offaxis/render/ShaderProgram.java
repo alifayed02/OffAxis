@@ -50,5 +50,13 @@ public class ShaderProgram {
         }
     }
 
+    public void setMat4Array(String n, Matrix4f[] mats) {
+        try (MemoryStack stack = MemoryStack.stackPush()) {
+            FloatBuffer fb = stack.mallocFloat(16 * mats.length);
+            for (int i = 0; i < mats.length; i++) mats[i].get(16 * i, fb);
+            glUniformMatrix4fv(loc(n), false, fb);
+        }
+    }
+
     public void destroy() { glDeleteProgram(program); }
 }
