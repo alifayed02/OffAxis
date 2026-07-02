@@ -14,6 +14,7 @@ class ParamsTest {
         assertEquals(0f, p.flightYaw, 1e-6);
         assertEquals(0f, p.flightPitch, 1e-6);
         assertEquals(0.15f, p.planeMetalness, 1e-6);
+        assertEquals(1.0f, p.headSensitivity, 1e-6);
         assertEquals(5000f, p.lightIntensity, 1e-6);
         assertEquals(5.0f, p.ambientIntensity, 1e-6);
     }

@@ -4,6 +4,7 @@ import com.offaxis.asset.Resources;
 import com.offaxis.asset.SkinnedGltfLoader;
 import com.offaxis.core.Smoothing;
 import com.offaxis.core.Window;
+import com.offaxis.input.HeadMapping;
 import com.offaxis.input.HeadTracker;
 import com.offaxis.input.MouseHeadTracker;
 import com.offaxis.input.WebcamHeadTracker;
@@ -93,6 +94,7 @@ public class App {
 
             lights.spotIntensity = params.lightIntensity;
             lights.ambientIntensity = params.ambientIntensity;
+            HeadMapping.sensitivity = params.headSensitivity;
 
             if (swarm != null) {
                 swarm.update(dt, time, head.z);

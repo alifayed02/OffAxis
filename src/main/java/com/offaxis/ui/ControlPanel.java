@@ -19,6 +19,7 @@ public class ControlPanel {
     private final ImFloat yaw = new ImFloat();
     private final ImFloat pitch = new ImFloat();
     private final ImFloat metalness = new ImFloat();
+    private final ImFloat headSens = new ImFloat();
     private final ImFloat spot = new ImFloat();
     private final ImFloat ambient = new ImFloat();
 
@@ -32,7 +33,7 @@ public class ControlPanel {
         count.set(p.planeCount); scale.set(p.planeScale);
         speedMin.set(p.speedMin); speedMax.set(p.speedMax);
         yaw.set(p.flightYaw); pitch.set(p.flightPitch);
-        metalness.set(p.planeMetalness);
+        metalness.set(p.planeMetalness); headSens.set(p.headSensitivity);
         spot.set(p.lightIntensity); ambient.set(p.ambientIntensity);
 
         // gl3.newFrame() lazily builds the font-atlas texture on the first frame; without it
@@ -54,6 +55,9 @@ public class ControlPanel {
         if (ImGui.collapsingHeader("Lighting")) {
             if (ImGui.sliderFloat("Spot Intensity", spot.getData(), 0f, 10000f)) p.lightIntensity = spot.get();
             if (ImGui.sliderFloat("Ambient", ambient.getData(), 0f, 10f)) p.ambientIntensity = ambient.get();
+        }
+        if (ImGui.collapsingHeader("Tracking")) {
+            if (ImGui.sliderFloat("Head Sensitivity", headSens.getData(), 0.2f, 3.0f)) p.headSensitivity = headSens.get();
         }
         ImGui.separator();
         ImGui.text("Tracker: " + trackerName + "   Face: " + (faceDetected ? "yes" : "no"));

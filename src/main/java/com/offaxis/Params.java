@@ -17,6 +17,7 @@ public class Params {
     public float flightYaw = 0f;       // radians, live orientation tuning
     public float flightPitch = 0f;     // radians, live orientation tuning
     public float planeMetalness = 0.15f;
+    public float headSensitivity = 1.0f; // parallax gain for head tracking (HeadMapping.sensitivity)
     public float lightIntensity = 5000f;
     public float ambientIntensity = 5.0f;
 }
