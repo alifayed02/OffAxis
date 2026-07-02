@@ -26,14 +26,19 @@ import static org.lwjgl.glfw.GLFW.*;
 /** Application lifecycle: owns subsystems, runs the frame loop. */
 public class App {
     private static final Map<String, String> MODELS = Map.of(
+            "Fortnite Plane", "models/fortnite_plane/scene.gltf",
             "Basic Plane", "models/basic_plane/scene.gltf",
             "Default", "models/default/scene.gltf",
             "Harbinger Cruiser", "models/d.s.s._harbinger_battle_cruiser/scene.gltf");
-    private static final List<String> MODEL_NAMES = List.of("Basic Plane", "Default", "Harbinger Cruiser");
+    private static final List<String> MODEL_NAMES = List.of("Fortnite Plane", "Basic Plane", "Default", "Harbinger Cruiser");
 
     /** Per-model appearance defaults (orientation/scale/metalness), applied on startup and model switch. */
     private static void applyModelDefaults(Params p, String name) {
         switch (name) {
+            case "Fortnite Plane" -> {
+                p.modelScale = 1.0f; p.modelRotX = 0f;
+                p.modelRotY = 0f; p.modelRotZ = 0f; p.modelMetalness = 0.5f; // tune to taste
+            }
             case "Basic Plane" -> {
                 p.modelScale = 0.57f; p.modelRotX = (float) (Math.PI / 2.0);
                 p.modelRotY = 0f; p.modelRotZ = 0f; p.modelMetalness = 0.15f; // wood toy, not metal

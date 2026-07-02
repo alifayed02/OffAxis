@@ -9,15 +9,15 @@ public class Params {
     public static final float NEAR = 0.5f;
     public static final float FAR = 1000.0f;
 
-    // Defaults match the initial model (Basic Plane); App.applyModelDefaults resets these per model.
-    public String currentModel = "Basic Plane";
-    public float modelScale = 0.57f;
-    public float modelRotX = (float) (Math.PI / 2.0); // 90° — the plane's upright orientation
+    // Defaults match the initial model (Fortnite Plane); App.applyModelDefaults resets these per model.
+    public String currentModel = "Fortnite Plane";
+    public float modelScale = 1.0f;
+    public float modelRotX = 0f;
     public float modelRotY = 0f;
     public float modelRotZ = 0f;
     public float modelZ = 5.0f;
     public float modelY = 9.0f;
-    public float modelMetalness = 0.15f; // scales material metalness (low = matte; the plane is wood, not metal)
+    public float modelMetalness = 0.5f; // scales material metalness (0 = matte dielectric, 1 = as authored)
     public float lightIntensity = 5000f;
     public float ambientIntensity = 5.0f;
 }
