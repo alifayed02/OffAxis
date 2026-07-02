@@ -102,19 +102,15 @@ public final class SkinnedGltfLoader {
 
             Skeleton skeleton = new Skeleton(jc, parent, externalParent, bindT, bindR, bindS, inverseBind, channels, duration);
 
-            // Geometry: interleave pos/normal/uv/tangent/joints/weights; bounds from raw POSITION.
+            // Geometry: interleave pos/normal/uv/tangent/joints/weights.
             List<PrimGeo> prims = new ArrayList<>();
-            float[] min = {Float.MAX_VALUE, Float.MAX_VALUE, Float.MAX_VALUE};
-            float[] max = {-Float.MAX_VALUE, -Float.MAX_VALUE, -Float.MAX_VALUE};
             for (MeshModel mm : skinnedNode.getMeshModels())
                 for (MeshPrimitiveModel prim : mm.getMeshPrimitiveModels())
-                    prims.add(buildGeo(prim, min, max));
+                    prims.add(buildGeo(prim));
 
-            float sx = max[0]-min[0], sy = max[1]-min[1], sz = max[2]-min[2];
-            float maxDim = Math.max(sx, Math.max(sy, sz));
-            float fit = maxDim > 0 ? 22.0f / maxDim : 1.0f;
-            float cx = (min[0]+max[0])/2f, cy = (min[1]+max[1])/2f, cz = (min[2]+max[2])/2f;
-            Matrix4f normalize = new Matrix4f().scaling(fit).translate(-cx, -cy, -cz);
+            // Fit/center bounds are measured on the *bind-pose skinned* positions (Σ wᵢ·palette·v),
+            // because those — not the raw mesh-local POSITION — are what actually renders (scene space).
+            Matrix4f normalize = computeNormalize(prims, skeleton);
 
             return new SkinnedMeshData(prims, skeleton, normalize);
         } catch (Exception e) {
@@ -123,7 +119,40 @@ public final class SkinnedGltfLoader {
         }
     }
 
-    private static PrimGeo buildGeo(MeshPrimitiveModel prim, float[] min, float[] max) {
+    /** Bind-pose skinned bounds -> fit-to-22-units scale about the center. */
+    private static Matrix4f computeNormalize(List<PrimGeo> prims, Skeleton skeleton) {
+        Matrix4f[] palette = new Matrix4f[skeleton.jointCount()];
+        for (int i = 0; i < palette.length; i++) palette[i] = new Matrix4f();
+        skeleton.computePalette(0f, palette);
+
+        float[] min = {Float.MAX_VALUE, Float.MAX_VALUE, Float.MAX_VALUE};
+        float[] max = {-Float.MAX_VALUE, -Float.MAX_VALUE, -Float.MAX_VALUE};
+        Vector3f acc = new Vector3f(), tmp = new Vector3f();
+        for (PrimGeo g : prims) {
+            float[] v = g.interleaved();
+            for (int o = 0; o + 19 < v.length; o += 20) {
+                acc.set(0f, 0f, 0f);
+                for (int k = 0; k < 4; k++) {
+                    float w = v[o + 16 + k];
+                    if (w == 0f) continue;
+                    int j = (int) v[o + 12 + k];
+                    tmp.set(v[o], v[o + 1], v[o + 2]);
+                    palette[j].transformPosition(tmp);
+                    acc.add(tmp.mul(w));
+                }
+                min[0]=Math.min(min[0],acc.x); max[0]=Math.max(max[0],acc.x);
+                min[1]=Math.min(min[1],acc.y); max[1]=Math.max(max[1],acc.y);
+                min[2]=Math.min(min[2],acc.z); max[2]=Math.max(max[2],acc.z);
+            }
+        }
+        float sx = max[0]-min[0], sy = max[1]-min[1], sz = max[2]-min[2];
+        float maxDim = Math.max(sx, Math.max(sy, sz));
+        float fit = maxDim > 0 ? 22.0f / maxDim : 1.0f;
+        float cx = (min[0]+max[0])/2f, cy = (min[1]+max[1])/2f, cz = (min[2]+max[2])/2f;
+        return new Matrix4f().scaling(fit).translate(-cx, -cy, -cz);
+    }
+
+    private static PrimGeo buildGeo(MeshPrimitiveModel prim) {
         FloatBuffer pos = GltfAccessors.floats(prim.getAttributes().get("POSITION"));
         AccessorModel nAcc = prim.getAttributes().get("NORMAL");
         AccessorModel uvAcc = prim.getAttributes().get("TEXCOORD_0");
@@ -141,11 +170,7 @@ public final class SkinnedGltfLoader {
         float[] out = new float[vtx * 20];
         for (int i = 0; i < vtx; i++) {
             int o = i * 20;
-            float px = pos.get(i*3), py = pos.get(i*3+1), pz = pos.get(i*3+2);
-            out[o] = px; out[o+1] = py; out[o+2] = pz;
-            min[0]=Math.min(min[0],px); max[0]=Math.max(max[0],px);
-            min[1]=Math.min(min[1],py); max[1]=Math.max(max[1],py);
-            min[2]=Math.min(min[2],pz); max[2]=Math.max(max[2],pz);
+            out[o] = pos.get(i*3); out[o+1] = pos.get(i*3+1); out[o+2] = pos.get(i*3+2);
             if (nor != null) { out[o+3]=nor.get(i*3); out[o+4]=nor.get(i*3+1); out[o+5]=nor.get(i*3+2); }
             else { out[o+3]=0f; out[o+4]=1f; out[o+5]=0f; }
             out[o+6] = uv != null ? uv.get(i*2) : 0f;
