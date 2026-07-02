@@ -10,7 +10,7 @@ class ParamsTest {
         assertEquals("Fortnite Plane", p.currentModel);
         assertEquals(1.0f, p.modelScale, 1e-6);
         assertEquals(0f, p.modelRotX, 1e-6);
-        assertEquals(0f, p.modelRotY, 1e-6);
+        assertEquals(-1.6f, p.modelRotY, 1e-6);
         assertEquals(0f, p.modelRotZ, 1e-6);
         assertEquals(5.0f, p.modelZ, 1e-6);
         assertEquals(9.0f, p.modelY, 1e-6);

@@ -37,7 +37,7 @@ public class App {
         switch (name) {
             case "Fortnite Plane" -> {
                 p.modelScale = 1.0f; p.modelRotX = 0f;
-                p.modelRotY = 0f; p.modelRotZ = 0f; p.modelMetalness = 0.5f; // tune to taste
+                p.modelRotY = -1.6f; p.modelRotZ = 0f; p.modelMetalness = 0.5f; // tune to taste
             }
             case "Basic Plane" -> {
                 p.modelScale = 0.57f; p.modelRotX = (float) (Math.PI / 2.0);

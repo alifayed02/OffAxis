@@ -20,7 +20,10 @@ public class Texture {
         ByteBuffer raw = ByteBuffer.allocateDirect(encoded.length).put(encoded).flip();
         try (MemoryStack stack = MemoryStack.stackPush()) {
             IntBuffer w = stack.mallocInt(1), h = stack.mallocInt(1), c = stack.mallocInt(1);
-            STBImage.stbi_set_flip_vertically_on_load(true);
+            // glTF UVs use a top-left origin (V increases downward), which matches STB's default
+            // top-to-bottom load (data row 0 = image top = v=0). Flipping would map textures
+            // upside-down — and vertically misalign the metallic-roughness map (wood -> black metal).
+            STBImage.stbi_set_flip_vertically_on_load(false);
             ByteBuffer pixels = STBImage.stbi_load_from_memory(raw, w, h, c, 4);
             if (pixels == null) throw new RuntimeException("stb failed to decode texture: " + STBImage.stbi_failure_reason());
             int id = glGenTextures();

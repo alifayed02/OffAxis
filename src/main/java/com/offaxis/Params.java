@@ -13,7 +13,7 @@ public class Params {
     public String currentModel = "Fortnite Plane";
     public float modelScale = 1.0f;
     public float modelRotX = 0f;
-    public float modelRotY = 0f;
+    public float modelRotY = -1.6f;
     public float modelRotZ = 0f;
     public float modelZ = 5.0f;
     public float modelY = 9.0f;
