@@ -95,7 +95,7 @@ public class App {
             lights.ambientIntensity = params.ambientIntensity;
 
             if (swarm != null) {
-                swarm.update(dt, time);
+                swarm.update(dt, time, head.z);
                 shadowMap.bindForWrite();
                 swarm.renderDepth(depthSkinnedShader, lights.lightViewProj());
             }

@@ -14,7 +14,8 @@ import java.util.Random;
  *  Motion is a pure static function (advance/respawn); rendering draws the shared SkinnedModel N times. */
 public class PlaneSwarm {
     public static final float SPAWN_Z = -80f;
-    public static final float DESPAWN_Z = 30f;
+    /** Despawn once a plane is this many units *past* the viewer (fully behind the near plane / out of view). */
+    public static final float EXIT_MARGIN = 5f;
     public static final float X_RANGE = 11f;
     public static final float Y_RANGE = 7f;
 
@@ -43,10 +44,11 @@ public class PlaneSwarm {
         while (planes.size() > n) planes.remove(planes.size() - 1);
     }
 
-    public void update(float dt, float time) {
+    public void update(float dt, float time, float viewerZ) {
         if (planes.size() != Math.max(0, params.planeCount)) resize(Math.max(0, params.planeCount));
+        float despawnZ = viewerZ + EXIT_MARGIN;
         for (PlaneInstance p : planes) {
-            advance(p, dt, params, rng);
+            advance(p, dt, params, rng, despawnZ);
             model.skeleton().computePalette(time + p.phase, p.palette);
         }
     }
@@ -61,10 +63,10 @@ public class PlaneSwarm {
             model.renderDepthInstance(depthShader, lightViewProj, p.model, p.palette);
     }
 
-    /** Advance z toward the viewer; respawn at the back wall once past DESPAWN_Z; rebuild the model matrix. */
-    public static void advance(PlaneInstance p, float dt, Params params, Random rng) {
+    /** Advance z toward the viewer; respawn at the back wall once past despawnZ; rebuild the model matrix. */
+    public static void advance(PlaneInstance p, float dt, Params params, Random rng, float despawnZ) {
         p.z += p.speed * dt;
-        if (p.z > DESPAWN_Z) respawn(p, params, rng, false);
+        if (p.z > despawnZ) respawn(p, params, rng, false);
         p.model.identity()
                 .translate(p.x, p.y, p.z)
                 .rotateY(params.flightYaw)

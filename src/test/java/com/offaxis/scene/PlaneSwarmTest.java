@@ -13,7 +13,7 @@ class PlaneSwarmTest {
         Params p = new Params();
         PlaneInstance pi = new PlaneInstance();
         pi.z = -50f; pi.speed = 10f;
-        PlaneSwarm.advance(pi, 1.0f, p, new Random(1));
+        PlaneSwarm.advance(pi, 1.0f, p, new Random(1), 65f);
         assertEquals(-40f, pi.z, 1e-4);
     }
 
@@ -21,12 +21,21 @@ class PlaneSwarmTest {
     void advanceRespawnsPastDespawn() {
         Params p = new Params();
         PlaneInstance pi = new PlaneInstance();
-        pi.z = 25f; pi.speed = 20f; // 25 + 20*1 = 45 > DESPAWN_Z(30) -> respawn
-        PlaneSwarm.advance(pi, 1.0f, p, new Random(1));
+        pi.z = 60f; pi.speed = 20f; // 60 + 20*1 = 80 > despawnZ(65) -> respawn
+        PlaneSwarm.advance(pi, 1.0f, p, new Random(1), 65f);
         assertEquals(PlaneSwarm.SPAWN_Z, pi.z, 1e-4);
         assertTrue(Math.abs(pi.x) <= PlaneSwarm.X_RANGE);
         assertTrue(Math.abs(pi.y) <= PlaneSwarm.Y_RANGE);
         assertTrue(pi.speed >= p.speedMin && pi.speed <= p.speedMax);
+    }
+
+    @Test
+    void advanceKeepsPlaneVisibleUntilPastViewer() {
+        Params p = new Params();
+        PlaneInstance pi = new PlaneInstance();
+        pi.z = 40f; pi.speed = 10f; // 40 + 10*1 = 50, still in front of viewer(65) -> no respawn
+        PlaneSwarm.advance(pi, 1.0f, p, new Random(1), 65f);
+        assertEquals(50f, pi.z, 1e-4);
     }
 
     @Test
