@@ -1,6 +1,7 @@
 *.class
 .DS_Store
 .superpowers/
+docs/superpowers/
 
 # Elide build artifacts
 .dev/
